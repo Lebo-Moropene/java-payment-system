@@ -31,7 +31,30 @@ public class InMemoryPaymentRepository implements PaymentRepository {
         payments.put(payment.getPaymentId(), payment);
     }
 
-    /*
+    /**
+     * Updates an existing payment in memory.
+     *
+     * @param payment the payment containing the updated values
+     * @throws NullPointerException if the payment is null
+     * @throws IllegalArgumentException if the payment does not exist
+     */
+
+    @Override
+    public void update(Payment payment){
+        Objects.requireNonNull(payment, "Payment cannot be null");
+
+        if(!payments.containsKey(payment.getPaymentId())){
+            throw new IllegalArgumentException(
+                    "Payment does not exist: " + payment.getPaymentId()
+            );
+        }
+
+        payments.put(payment.getPaymentId(), payment);
+    }
+
+
+
+    /**
      * Finds a payment by its ID.
      */
     @Override

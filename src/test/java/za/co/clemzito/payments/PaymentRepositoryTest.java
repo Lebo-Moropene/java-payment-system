@@ -134,4 +134,65 @@ public class PaymentRepositoryTest {
 
         assertTrue(result.isEmpty());
     }
+
+    /**
+     * Verifies that an existing payment can be updated
+     */
+
+    @Test
+    void shouldUpdateExistingPayment(){
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+
+        Payment payment = new Payment(
+                "PAY-401",
+                new BigDecimal("150.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.update(payment);
+
+        Payment updatedPayment = repository.findById("PAY-401")
+                .orElseThrow();
+
+        assertEquals(PaymentStatus.SUCCESSFUL, updatedPayment.getStatus());
+        assertSame(payment, updatedPayment);
+    }
+
+    /**
+     * Verifies that updating a null payment is rejected
+     */
+
+    @Test
+    void shouldRejectNullPaymentWhenUpdating(){
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> repository.update(null)
+        );
+        assertEquals("Payment cannot be null", exception.getMessage());
+    }
+
+    /**
+     * Verifies that updating a payment that does not exist is rejected
+     */
+    @Test
+    void shouldRejectUpdateForNonExistingPayment(){
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+
+        Payment payment = new Payment(
+                "PAY-999",
+                new BigDecimal("200.00"),
+                PaymentMethod.DEBIT_CARD
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.update(payment)
+        );
+        assertEquals("Payment does not exist: PAY-999", exception.getMessage());
+    }
 }

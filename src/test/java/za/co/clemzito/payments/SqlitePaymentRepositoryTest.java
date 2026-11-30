@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
 public class SqlitePaymentRepositoryTest {
@@ -62,4 +63,85 @@ public class SqlitePaymentRepositoryTest {
                  .orElseThrow();
          assertEquals(PaymentStatus.SUCCESSFUL, retrievedPayment.getStatus());
     }
+
+    /**
+     *Verifies that an existing payment can be updated and rejected
+     */
+    @Test
+    void shouldUpdateExistingPayment(){
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("update-test.db").toAbsolutePath();
+
+        SqlitePaymentRepository repository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment payment = new Payment(
+                "PAY-401",
+                new BigDecimal("150.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.update(payment);
+
+        SqlitePaymentRepository reopenedRepository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment updatedPayment = reopenedRepository
+                .findById("PAY-401")
+                .orElseThrow();
+
+        assertEquals(PaymentStatus.SUCCESSFUL, updatedPayment.getStatus());
+        assertEquals("PAY-401", updatedPayment.getPaymentId());
+    }
+
+    /**
+     * Verifies that updating a null payment is rejected
+    */
+    @Test
+    void shouldRejectedNullPaymentWhenUpdating(){
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("null-update-test.db").toAbsolutePath();
+
+        SqlitePaymentRepository repository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> repository.update(null)
+        );
+
+        assertEquals("Payment cannot be null", exception.getMessage());
+    }
+
+    /**
+     * Verifies that updating a payment that does not exist is rejected
+     */
+    @Test
+    void shouldRejectUpdateForNonExistingPayment(){
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("missing-update-test.db").toAbsolutePath();
+
+        SqlitePaymentRepository repository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment payment = new Payment(
+                "PAY-999",
+                new BigDecimal("200.00"),
+                PaymentMethod.DEBIT_CARD
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.update(payment)
+        );
+
+        assertEquals("Payment does not exist: PAY-999", exception.getMessage());
+    }
+
+
+
+
 }

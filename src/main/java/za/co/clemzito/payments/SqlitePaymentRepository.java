@@ -79,6 +79,54 @@ public class SqlitePaymentRepository implements PaymentRepository {
         }
     }
 
+    /**
+     * Updates an existing payment in the database.
+     *
+     * @param payment the payment containing the updated values
+     * @throws NullPointerException if the payment is null
+     * @throws IllegalArgumentException if the payment does not exist
+     * or the database update fails
+     */
+
+    @Override
+    public void update(Payment payment){
+        if(payment == null){
+            throw new NullPointerException("Payment cannot be null");
+
+        }
+
+        String sql = """
+                UPDATE payments
+                SET amount = ?, payment_method = ?, status = ?
+                WHERE payment_id = ?
+                """;
+
+        try(Connection connection = databaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+
+            statement.setString(1, payment.getAmount().toPlainString());
+            statement.setString(2, payment.getPaymentMethod().name());
+            statement.setString(3, payment.getStatus().name());
+            statement.setString(4,payment.getPaymentId());
+
+            int updatedRows = statement.executeUpdate();
+
+            if(updatedRows == 0 ){
+                throw new IllegalArgumentException(
+                        "Payment does not exist: " + payment.getPaymentId()
+                );
+            }
+
+        }catch (SQLException exception){
+            throw new IllegalArgumentException(
+                    "Could not update payment",
+                    exception
+            );
+        }
+
+    }
+
+
     @Override
     public Optional<Payment> findById(String paymentId) {
         String sql = """

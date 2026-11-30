@@ -11,6 +11,16 @@ public interface PaymentRepository {
 
     void save(Payment payment);
 
+
+    /**
+     *  Updates an existing payment
+     *
+     * @param payment the payment containing the updated values
+     * @throws NullPointerException if the payment is null
+     *@throws IllegalArgumentException if the payment does not exist
+     */
+    void update(Payment payment);
+
     Optional<Payment> findById(String paymentId);
 
     List<Payment> findAll();
