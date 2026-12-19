@@ -6,8 +6,11 @@ import org.junit.jupiter.api.Test;
 import za.co.clemzito.payments.InMemoryPaymentRepository;
 import za.co.clemzito.payments.PaymentRepository;
 import za.co.clemzito.payments.PaymentService;
+import za.co.clemzito.payments.Payment;
+import za.co.clemzito.payments.PaymentMethod;
+import za.co.clemzito.payments.PaymentStatus;
 
-import java.lang.ref.ReferenceQueue;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -17,9 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
-import za.co.clemzito.payments.Payment;
-import za.co.clemzito.payments.PaymentMethod;
-import za.co.clemzito.payments.PaymentStatus;
 
 import java.math.BigDecimal;
 

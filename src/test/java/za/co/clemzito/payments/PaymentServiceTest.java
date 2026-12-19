@@ -253,4 +253,59 @@ public class PaymentServiceTest {
                 )
         );
     }
+
+    /**
+     * Verifies that an existing payment can be updated through the service.
+     */
+    @Test
+    void shouldUpdateExistingPayment() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment originalPayment = new Payment(
+                "PAY-010",
+                new BigDecimal("150.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(originalPayment);
+
+        Payment updatedPayment = new Payment(
+                "PAY-010",
+                new BigDecimal("150.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        updatedPayment.setStatus(PaymentStatus.SUCCESSFUL);
+
+        service.updatePayment(updatedPayment);
+
+        assertEquals(
+                PaymentStatus.SUCCESSFUL,
+                repository.findById("PAY-010").orElseThrow().getStatus()
+        );
+    }
+
+    /**
+     * Verifies that updating a null payment is rejected.
+     */
+    @Test
+    void shouldRejectNullPaymentWhenUpdating() {
+        PaymentService service = new PaymentService(
+                new InMemoryPaymentRepository(),
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> service.updatePayment(null)
+        );
+
+        assertEquals("Payment cannot be null", exception.getMessage());
+    }
+
+
 }

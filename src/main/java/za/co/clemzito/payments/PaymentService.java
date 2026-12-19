@@ -63,4 +63,17 @@ public class PaymentService {
         payment.setStatus(result);
         repository.save(payment);
     }
+
+    /**
+     * Updates an existing payment in the repository.
+     *
+     * @param payment the payment containing the updated information
+     * @throws NullPointerException if the payment is null
+     * @throws IllegalArgumentException if the payment does not exist
+     */
+    public void updatePayment(Payment payment) {
+        Objects.requireNonNull(payment, "Payment cannot be null");
+
+        repository.update(payment);
+    }
 }
