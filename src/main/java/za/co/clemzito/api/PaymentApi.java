@@ -101,6 +101,64 @@ public class PaymentApi {
             ));
         });
 
+        // Update an existing payment.
+        app.put("/payments/{paymentId}", ctx -> {
+
+            String paymentId = ctx.pathParam("paymentId");
+
+            var paymentResult = paymentRepository.findById(paymentId);
+
+            if (paymentResult.isEmpty()) {
+                ctx.status(404).json(Map.of(
+                        "error", "Payment not found"
+                ));
+                return;
+            }
+
+            try {
+                PaymentRequest request =
+                        ctx.bodyAsClass(PaymentRequest.class);
+
+                if (request.amount == null || request.amount.isBlank()
+                        || request.paymentMethod == null
+                        || request.paymentMethod.isBlank()) {
+
+                    ctx.status(400).json(Map.of(
+                            "error", "Invalid payment details"
+                    ));
+                    return;
+                }
+
+                Payment existingPayment = paymentResult.get();
+
+                Payment updatedPayment = new Payment(
+                        paymentId,
+                        new BigDecimal(request.amount),
+                        PaymentMethod.valueOf(request.paymentMethod)
+                );
+
+                if (existingPayment.getStatus() != PaymentStatus.PENDING) {
+                    updatedPayment.setStatus(existingPayment.getStatus());
+                }
+
+                paymentService.updatePayment(updatedPayment);
+
+                ctx.status(200).json(Map.of(
+                        "paymentId", updatedPayment.getPaymentId(),
+                        "amount", updatedPayment.getAmount(),
+                        "paymentMethod", updatedPayment.getPaymentMethod(),
+                        "status", updatedPayment.getStatus()
+                ));
+
+            } catch (IllegalArgumentException exception) {
+
+                ctx.status(400).json(Map.of(
+                        "error", "Invalid payment details"
+                ));
+            }
+        });
+
+
         // Create and process a new payment.
         app.post("/payments", ctx -> {
 

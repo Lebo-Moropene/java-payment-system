@@ -297,4 +297,158 @@ public class PaymentApiTest {
         }
     }
 
+    /**
+     * Verifies that an existing payment can be updated through the API.
+     */
+    @Test
+    void updatesExistingPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment originalPayment = new Payment(
+                "PAY-UPDATE-001",
+                new BigDecimal("150.00"),
+                PaymentMethod.DEBIT_CARD
+        );
+
+        originalPayment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(originalPayment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            String json = """
+                    {
+                        "amount": "200.00",
+                        "paymentMethod": "CREDIT_CARD"
+                    }
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-UPDATE-001"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            Payment updatedPayment = repository.findById(
+                    "PAY-UPDATE-001"
+            ).orElseThrow();
+
+            assertEquals(200, response.statusCode());
+            assertEquals(new BigDecimal("200.00"), updatedPayment.getAmount());
+            assertEquals(PaymentMethod.CREDIT_CARD, updatedPayment.getPaymentMethod());
+            assertEquals(PaymentStatus.SUCCESSFUL, updatedPayment.getStatus());
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
+     * Verifies that updating a nonexistent payment returns not found
+     */
+
+    @Test
+    void rejectsUpdateWhenPaymentDoesNotExist() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try{
+            String json = """
+                    {
+                        "amount": "200.00",
+                        "paymentMethod": "CREDIT_CARD"
+                    }
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                            + "/payments/PAY-MISSING"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(404, response.statusCode());
+            assertTrue(response.body().contains("Payment not found"));
+        } finally {
+            app.stop();
+        }
+
+    }
+
+
+    /**
+     * Verifies that an update with an invalid amount is rejected
+     */
+
+    @Test
+    void rejectsUpdateWithInvalidAmount() throws Exception{
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+        repository.save(new Payment(
+                "PAY-UPDATE-002",
+                new BigDecimal("150.00"),
+                PaymentMethod.DEBIT_CARD
+        ));
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try{
+            String json = """
+                    {
+                        "amount": "invalid",
+                        "paymentMethod": "CREDIT_CARD"
+                    }
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                            + "/payments/PAY-UPDATE-002"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(400, response.statusCode());
+            assertTrue(response.body().contains("Invalid payment details"));
+        }finally {
+            app.stop();
+        }
+    }
+
 }
