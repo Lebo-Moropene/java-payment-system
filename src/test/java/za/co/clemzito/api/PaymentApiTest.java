@@ -451,4 +451,221 @@ public class PaymentApiTest {
         }
     }
 
+    /**
+     * Verifies that a payment with an invalid payment method
+     */
+
+    @Test
+    void rejectsPaymentWithInvalidPaymentMethod() throws Exception{
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try{
+            String json = """
+                    {
+                        "paymentId": "PAY-INVALID-001",
+                        "amount": "150.00",
+                        "paymentMethod": "BITCOIN"
+                    }
+                    """;
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/payments"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(400, response.statusCode());
+            assertTrue(response.body().contains("Invalid payment details"));
+
+        }finally {
+            app.stop();
+        }
+
+    }
+
+    /**
+     * Verifies that a payment with a zero amount is rejected.
+     */
+    @Test
+    void rejectsPaymentWithZeroAmount() throws  Exception{
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try{
+            String json = """
+                    {
+                        "paymentId": "PAY-ZERO-001",
+                        "amount": "0.00",
+                        "paymentMethod": "DEBIT_CARD"
+                    }
+                    """;
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/payments"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(400, response.statusCode());
+            assertTrue(
+                    response.body().contains("Invalid payment details")
+            );
+
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
+     * Verifies that a payment with a negative amount is rejected.
+     */
+    @Test
+    void rejectsPaymentWithNegativeAmount() throws Exception{
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            String json = """
+                    {
+                        "paymentId": "PAY-NEGATIVE-001",
+                        "amount": "-50.00",
+                        "paymentMethod": "DEBIT_CARD"
+                    }
+                    """;
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/payments"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(400, response.statusCode());
+            assertTrue(
+                    response.body().contains("Invalid payment details")
+            );
+        }finally {
+            app.stop();
+        }
+
+    }
+
+    /**
+     * Verifies that a payment without a payment method is rejected.
+     */
+    @Test
+    void rejectsPaymentRequestWithMissingPaymentMethod() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            String json = """
+                    {
+                        "paymentId": "PAY-NO-METHOD-001",
+                        "amount": "150.00"
+                    }
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/payments"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(400, response.statusCode());
+            assertTrue(
+                    response.body().contains("Invalid payment details")
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+    /**
+     * Verifies that malformed JSON in a payment request is rejected.
+     */
+    @Test
+    void rejectsMalformedPaymentJson() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            String json = """
+                    {
+                        "paymentId": "PAY-JSON-001",
+                        "amount": "150.00",
+                        "paymentMethod": "DEBIT_CARD"
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/payments"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(400, response.statusCode());
+
+        } finally {
+            app.stop();
+        }
+    }
 }

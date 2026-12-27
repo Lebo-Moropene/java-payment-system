@@ -163,9 +163,16 @@ public class PaymentApi {
         app.post("/payments", ctx -> {
 
             try {
-                PaymentRequest request =
-                        ctx.bodyAsClass(PaymentRequest.class);
+                PaymentRequest request;
 
+                try {
+                    request = ctx.bodyAsClass(PaymentRequest.class);
+                } catch (Exception exception) {
+                    ctx.status(400).json(Map.of(
+                            "error", "Invalid payment details"
+                    ));
+                    return;
+                }
                 if (request.paymentId == null || request.paymentId.isBlank()
                     || request.amount == null || request.amount.isBlank()
                     || request.paymentMethod == null || request.paymentMethod.isBlank()) {
