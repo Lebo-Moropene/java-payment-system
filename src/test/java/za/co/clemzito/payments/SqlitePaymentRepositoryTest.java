@@ -141,7 +141,44 @@ public class SqlitePaymentRepositoryTest {
         assertEquals("Payment does not exist: PAY-999", exception.getMessage());
     }
 
+    /**
+     * Verifies that cancelling a payment is persisted in SQLite.
+     */
+    @Test
+    void shouldPersistCancelledPaymentAfterReopeningRepository() {
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("cancelled-payment.db").toAbsolutePath();
 
+        SqlitePaymentRepository repository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-005",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        PaymentService service = new PaymentService(
+                repository,
+                processedPayment -> PaymentStatus.SUCCESSFUL
+        );
+
+        service.cancelPayment(payment);
+
+        SqlitePaymentRepository reopenedRepository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment cancelledPayment = reopenedRepository
+                .findById("PAY-CANCEL-005")
+                .orElseThrow();
+
+        assertEquals(
+                PaymentStatus.CANCELLED,
+                cancelledPayment.getStatus()
+        );
+    }
 
 
 }

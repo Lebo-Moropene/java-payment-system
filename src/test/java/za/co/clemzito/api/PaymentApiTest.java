@@ -737,5 +737,197 @@ public class PaymentApiTest {
             app.stop();
         }
     }
+    /**
+     * Verifies that a pending payment can be cancelled through the API.
+     */
+    @Test
+    void cancelsPendingPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
 
+        Payment payment = new Payment(
+                "PAY-CANCEL-API-001",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-CANCEL-API-001/cancel"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            Payment cancelledPayment = repository
+                    .findById("PAY-CANCEL-API-001")
+                    .orElseThrow();
+
+            assertEquals(200, response.statusCode());
+            assertTrue(response.body().contains("\"status\":\"CANCELLED\""));
+            assertEquals(PaymentStatus.CANCELLED, cancelledPayment.getStatus());
+
+        } finally {
+            app.stop();
+        }
+    }
+    /**
+     * Verifies that cancelling a payment that does not exist returns 404.
+     */
+    @Test
+    void returnsNotFoundWhenCancellingNonExistingPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-MISSING-001/cancel"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(404, response.statusCode());
+            assertTrue(response.body().contains("Payment not found"));
+
+        } finally {
+            app.stop();
+        }
+    }
+    /**
+     * Verifies that cancelling a successful payment returns 409.
+     */
+    @Test
+    void rejectsCancellationOfSuccessfulPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-API-002",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(payment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-CANCEL-API-002/cancel"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(409, response.statusCode());
+            assertTrue(response.body().contains(
+                    "Only pending payments can be cancelled"
+            ));
+
+            assertEquals(
+                    PaymentStatus.SUCCESSFUL,
+                    repository.findById("PAY-CANCEL-API-002")
+                            .orElseThrow()
+                            .getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
+     * Verifies that cancelling an already cancelled payment returns 409.
+     */
+    @Test
+    void rejectsCancellationOfAlreadyCancelledPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-API-003",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.CANCELLED);
+        repository.save(payment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-CANCEL-API-003/cancel"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(409, response.statusCode());
+            assertTrue(response.body().contains(
+                    "Only pending payments can be cancelled"
+            ));
+
+            assertEquals(
+                    PaymentStatus.CANCELLED,
+                    repository.findById("PAY-CANCEL-API-003")
+                            .orElseThrow()
+                            .getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
 }

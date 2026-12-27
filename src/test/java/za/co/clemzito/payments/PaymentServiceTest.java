@@ -307,5 +307,154 @@ public class PaymentServiceTest {
         assertEquals("Payment cannot be null", exception.getMessage());
     }
 
+    /**
+     * Verifies that a pending payment can be cancelled
+     * and that the cancelled status is saved in the repository.
+     */
+    @Test
+    void shouldCancelPendingPayment() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-001",
+                new BigDecimal("100.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        service.cancelPayment(payment);
+
+        assertEquals(PaymentStatus.CANCELLED, payment.getStatus());
+        assertEquals(
+                PaymentStatus.CANCELLED,
+                repository.findById("PAY-CANCEL-001")
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
+
+    /**
+     * Verifies that a successful payment cannot be cancelled.
+     */
+    @Test
+    void shouldRejectCancellationOfSuccessfulPayment() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-002",
+                new BigDecimal("200.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.SUCCESSFUL, payment.getStatus());
+        assertEquals(
+                PaymentStatus.SUCCESSFUL,
+                repository.findById("PAY-CANCEL-002")
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
+
+    /**
+     * Verifies that a failed payment cannot be cancelled.
+     */
+    @Test
+    void shouldRejectCancellationOfFailedPayment() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.FAILED
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-003",
+                new BigDecimal("300.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.FAILED);
+        repository.save(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.FAILED, payment.getStatus());
+        assertEquals(
+                PaymentStatus.FAILED,
+                repository.findById("PAY-CANCEL-003")
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
+    /**
+     * Verifies that an already cancelled payment cannot be cancelled again.
+     */
+    @Test
+    void shouldRejectCancellationOfAlreadyCancelledPayment() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-CANCEL-004",
+                new BigDecimal("400.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.CANCELLED);
+        repository.save(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.CANCELLED, payment.getStatus());
+        assertEquals(
+                PaymentStatus.CANCELLED,
+                repository.findById("PAY-CANCEL-004")
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
+    /**
+     * Verifies that cancelling a null payment is rejected.
+     */
+    @Test
+    void shouldRejectNullPaymentWhenCancelling() {
+        InMemoryPaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        assertThrows(
+                NullPointerException.class,
+                () -> service.cancelPayment(null)
+        );
+
+        assertTrue(repository.findAll().isEmpty());
+    }
 
 }

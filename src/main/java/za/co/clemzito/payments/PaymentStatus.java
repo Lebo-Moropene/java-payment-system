@@ -17,5 +17,10 @@ public enum PaymentStatus {
     /**
      * The payment could not be completed.
      */
-    FAILED
+    FAILED,
+
+    /**
+     * The payment was cancelled before processing.
+     */
+    CANCELLED
 }

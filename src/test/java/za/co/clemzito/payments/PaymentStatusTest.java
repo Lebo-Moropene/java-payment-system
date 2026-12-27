@@ -25,7 +25,7 @@ public class PaymentStatusTest {
     @Test
     void shouldContainAllPaymentStatuses() {
         assertEquals(
-                3,
+                4,
                 PaymentStatus.values().length
         );
     }

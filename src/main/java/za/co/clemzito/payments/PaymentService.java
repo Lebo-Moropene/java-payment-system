@@ -76,4 +76,24 @@ public class PaymentService {
 
         repository.update(payment);
     }
+
+    /**
+     * Cancels a pending payment and saves the cancellation.
+     *
+     * @param payment the payment to cancel
+     * @throws NullPointerException if the payment is null
+     * @throws IllegalStateException if the payment is not pending
+     */
+    public void cancelPayment(Payment payment) {
+        Objects.requireNonNull(payment, "Payment cannot be null");
+
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only pending payments can be cancelled"
+            );
+        }
+
+        payment.setStatus(PaymentStatus.CANCELLED);
+        repository.update(payment);
+    }
 }
