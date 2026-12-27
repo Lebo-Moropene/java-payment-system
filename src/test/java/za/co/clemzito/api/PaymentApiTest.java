@@ -668,4 +668,74 @@ public class PaymentApiTest {
             app.stop();
         }
     }
+
+
+    /**
+     * Verifies that malformed JSON is rejected when updating a payment
+     * and that the existing payment remains unchanged.
+     */
+    @Test
+    void rejectsMalformedJsonWhenUpdatingPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment originalPayment = new Payment(
+                "PAY-UPDATE-JSON-001",
+                new BigDecimal("150.00"),
+                PaymentMethod.DEBIT_CARD
+        );
+
+        originalPayment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(originalPayment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            String json = """
+                    {
+                        "amount": "200.00",
+                        "paymentMethod": "CREDIT_CARD"
+                    """;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-UPDATE-JSON-001"
+                    ))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            Payment unchangedPayment = repository.findById(
+                    "PAY-UPDATE-JSON-001"
+            ).orElseThrow();
+
+            assertEquals(400, response.statusCode());
+            assertEquals(
+                    new BigDecimal("150.00"),
+                    unchangedPayment.getAmount()
+            );
+            assertEquals(
+                    PaymentMethod.DEBIT_CARD,
+                    unchangedPayment.getPaymentMethod()
+            );
+            assertEquals(
+                    PaymentStatus.SUCCESSFUL,
+                    unchangedPayment.getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+
 }
