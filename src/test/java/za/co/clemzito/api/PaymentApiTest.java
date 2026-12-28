@@ -971,6 +971,172 @@ public class PaymentApiTest {
     }
 
     /**
+     * Verifies that refunding a failed payment returns 409.
+     */
+    @Test
+    void rejectsRefundOfFailedPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-API-003",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.FAILED);
+        repository.save(payment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-REFUND-API-003/refund"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(409, response.statusCode());
+            assertTrue(response.body().contains(
+                    "Only successful payments can be refunded"
+            ));
+
+            assertEquals(
+                    PaymentStatus.FAILED,
+                    repository.findById("PAY-REFUND-API-003")
+                            .orElseThrow()
+                            .getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
+     * Verifies that refunding a cancelled payment returns 409.
+     */
+    @Test
+    void rejectsRefundOfCancelledPayment() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-API-004",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.CANCELLED);
+        repository.save(payment);
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-REFUND-API-004/refund"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(409, response.statusCode());
+            assertTrue(response.body().contains(
+                    "Only successful payments can be refunded"
+            ));
+
+            assertEquals(
+                    PaymentStatus.CANCELLED,
+                    repository.findById("PAY-REFUND-API-004")
+                            .orElseThrow()
+                            .getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
+     * Verifies that refunding an already refunded payment returns 409.
+     */
+
+    @Test
+    void rejectsDuplicateRefund() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-API-005",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(payment);
+        service.refundPayment(payment);
+        Javalin app = new PaymentApi(service, repository).getApp();
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port()
+                                    + "/payments/PAY-REFUND-API-005/refund"
+                    ))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(409, response.statusCode());
+            assertTrue(response.body().contains(
+                    "Only successful payments can be refunded"
+            ));
+
+            assertEquals(
+                    PaymentStatus.REFUNDED,
+                    repository.findById("PAY-REFUND-API-005")
+                            .orElseThrow()
+                            .getStatus()
+            );
+
+        } finally {
+            app.stop();
+        }
+    }
+
+    /**
      * Verifies that cancelling a successful payment returns 409.
      */
     @Test
