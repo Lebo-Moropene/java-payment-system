@@ -96,4 +96,24 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.CANCELLED);
         repository.update(payment);
     }
+
+    /**
+     * Refunds a successful payment and saves the refund.
+     *
+     * @param payment the payment to refund
+     * @throws NullPointerException if the payment is null
+     * @throws IllegalStateException if the payment is not successful
+     */
+    public void refundPayment(Payment payment) {
+        Objects.requireNonNull(payment, "Payment cannot be null");
+
+        if (payment.getStatus() != PaymentStatus.SUCCESSFUL) {
+            throw new IllegalStateException(
+                    "Only successful payments can be refunded"
+            );
+        }
+
+        payment.setStatus(PaymentStatus.REFUNDED);
+        repository.update(payment);
+    }
 }

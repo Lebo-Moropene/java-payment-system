@@ -220,6 +220,48 @@ public class PaymentApi {
             }
         });
 
+
+        // Refund an existing successful payment.
+        app.post("/payments/{paymentId}/refund", ctx -> {
+
+            // Get the payment ID from the URL.
+            String paymentId = ctx.pathParam("paymentId");
+
+            // Search for the payment in the repository.
+            var paymentResult = paymentRepository.findById(paymentId);
+
+            // Return 404 if the payment does not exist.
+            if (paymentResult.isEmpty()) {
+                ctx.status(404).json(Map.of(
+                        "error", "Payment not found"
+                ));
+                return;
+            }
+
+            // Get the existing payment.
+            Payment payment = paymentResult.get();
+
+            try {
+                // Ask the service to refund the payment.
+                paymentService.refundPayment(payment);
+
+                // Return the updated payment.
+                ctx.status(200).json(Map.of(
+                        "paymentId", payment.getPaymentId(),
+                        "amount", payment.getAmount(),
+                        "paymentMethod", payment.getPaymentMethod(),
+                        "status", payment.getStatus()
+                ));
+
+            } catch (IllegalStateException exception) {
+                // Return 409 if the payment cannot be refunded.
+                ctx.status(409).json(Map.of(
+                        "error", exception.getMessage()
+                ));
+            }
+        });
+
+
         // Cancel an existing pending payment.
         app.post("/payments/{paymentId}/cancel", ctx -> {
 

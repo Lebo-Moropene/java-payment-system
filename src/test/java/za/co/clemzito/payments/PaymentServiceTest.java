@@ -438,6 +438,154 @@ public class PaymentServiceTest {
                         .getStatus()
         );
     }
+
+
+
+    /**
+     * Verifies that a successful payment can be refunded.
+     */
+    @Test
+    void shouldRefundSuccessfulPayment() {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-001",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        service.processPayment(payment);
+        service.refundPayment(payment);
+
+        assertEquals(PaymentStatus.REFUNDED, payment.getStatus());
+
+        assertEquals(
+                PaymentStatus.REFUNDED,
+                repository.findById("PAY-REFUND-001")
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
+
+
+    /**
+     * Verifies that a pending payment cannot be refunded.
+     */
+    @Test
+    void shouldRejectRefundOfPendingPayment() {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-002",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.refundPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.PENDING, payment.getStatus());
+    }
+    /**
+     * Verifies that a failed payment cannot be refunded.
+     */
+    @Test
+    void shouldRejectRefundOfFailedPayment() {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.FAILED
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-003",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        service.processPayment(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.refundPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.FAILED, payment.getStatus());
+    }
+    /**
+     * Verifies that a cancelled payment cannot be refunded.
+     */
+    @Test
+    void shouldRejectRefundOfCancelledPayment() {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-004",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        repository.save(payment);
+        service.cancelPayment(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.refundPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.CANCELLED, payment.getStatus());
+    }
+    /**
+     * Verifies that an already refunded payment cannot be refunded again.
+     */
+    @Test
+    void shouldRejectRefundOfAlreadyRefundedPayment() {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Payment payment = new Payment(
+                "PAY-REFUND-005",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        service.processPayment(payment);
+        service.refundPayment(payment);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.refundPayment(payment)
+        );
+
+        assertEquals(PaymentStatus.REFUNDED, payment.getStatus());
+    }
+
+
+
     /**
      * Verifies that cancelling a null payment is rejected.
      */

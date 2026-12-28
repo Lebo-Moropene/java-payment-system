@@ -50,16 +50,22 @@ public class Payment {
     }
 
     /**
-     * Changes the payment status from PENDING to a final status.
+     * Changes the payment status according to the allowed status transitions.
      *
      * @param status the new payment status
      * @throws NullPointerException if the status is null
-     * @throws IllegalStateException if the payment is no longer pending
+     * @throws IllegalStateException if the status transition is not allowed
      */
     public void setStatus(PaymentStatus status) {
         Objects.requireNonNull(status, "Payment status cannot be null");
 
-        if (this.status != PaymentStatus.PENDING) {
+        boolean isPending = this.status == PaymentStatus.PENDING;
+
+        boolean isSuccessfulRefund =
+                this.status == PaymentStatus.SUCCESSFUL
+                        && status == PaymentStatus.REFUNDED;
+
+        if (!isPending && !isSuccessfulRefund) {
             throw new IllegalStateException(
                     "Payment status cannot be changed after processing"
             );

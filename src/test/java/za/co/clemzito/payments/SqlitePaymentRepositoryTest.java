@@ -181,4 +181,46 @@ public class SqlitePaymentRepositoryTest {
     }
 
 
+    /**
+     * Verifies that refunding a payment is persisted in SQLite.
+     */
+    @Test
+    void shouldPersistRefundedPaymentAfterReopeningRepository() {
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("refunded-payment.db").toAbsolutePath();
+
+        SqlitePaymentRepository repository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment payment = new Payment(
+                "PAY-REFUND-006",
+                new BigDecimal("500.00"),
+                PaymentMethod.CREDIT_CARD
+        );
+
+        payment.setStatus(PaymentStatus.SUCCESSFUL);
+        repository.save(payment);
+
+        PaymentService service = new PaymentService(
+                repository,
+                processedPayment -> PaymentStatus.SUCCESSFUL
+        );
+
+        service.refundPayment(payment);
+
+        SqlitePaymentRepository reopenedRepository =
+                new SqlitePaymentRepository(databaseUrl);
+
+        Payment refundedPayment = reopenedRepository
+                .findById("PAY-REFUND-006")
+                .orElseThrow();
+
+        assertEquals(
+                PaymentStatus.REFUNDED,
+                refundedPayment.getStatus()
+        );
+    }
+
+
+
 }

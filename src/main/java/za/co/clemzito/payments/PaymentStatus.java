@@ -22,5 +22,10 @@ public enum PaymentStatus {
     /**
      * The payment was cancelled before processing.
      */
-    CANCELLED
+    CANCELLED,
+
+    /**
+     * The payment was refunded after successful processing.
+     */
+    REFUNDED
 }
