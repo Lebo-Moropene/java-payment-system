@@ -1,4 +1,3 @@
-
 name: Java CI
 
 on:
@@ -24,3 +23,6 @@ jobs:
 
       - name: Build and run tests
         run: mvn -B clean verify
+
+      - name: Build Docker image
+        run: docker build -t java-payment-system:ci .
