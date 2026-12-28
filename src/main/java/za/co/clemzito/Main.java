@@ -18,7 +18,10 @@ public class Main {
      * @param args command-line arguments
      */
     public static void main(String[] args) {
-        String databaseUrl = "jdbc:sqlite:payments.db";
+        String databaseUrl = System.getenv().getOrDefault(
+                "PAYMENT_DATABASE_URL",
+                "jdbc:sqlite:payments.db"
+        );
 
         SqlitePaymentRepository repository =
                 new SqlitePaymentRepository(databaseUrl);

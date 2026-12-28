@@ -1,0 +1,11 @@
+
+.git
+.gitignore
+.idea/
+.vscode/
+target/
+*.db
+*.db-shm
+*.db-wal
+.env
+*.log

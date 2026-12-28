@@ -1,0 +1,17 @@
+
+
+
+services:
+  payment-api:
+    build: .
+    container_name: payment-api
+    ports:
+      - "7000:7000"
+    environment:
+      PAYMENT_DATABASE_URL: jdbc:sqlite:/app/data/payments.db
+    volumes:
+      - payment-data:/app/data
+
+volumes:
+  payment-data:
+    external: true
