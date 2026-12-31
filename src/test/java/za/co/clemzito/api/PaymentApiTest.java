@@ -55,6 +55,42 @@ public class PaymentApiTest {
         }
     }
 
+
+    @Test
+    void homeEndpointReturnsProjectInformation() throws Exception {
+        PaymentRepository repository = new InMemoryPaymentRepository();
+        PaymentService service = new PaymentService(
+                repository,
+                payment -> PaymentStatus.SUCCESSFUL
+        );
+
+        Javalin app = new PaymentApi(service, repository).getApp();
+
+        app.start(0);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + app.port() + "/"
+                    ))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(200, response.statusCode());
+            assertTrue(response.body().contains("PayFlow"));
+            assertTrue(response.body().contains("Explore what you can do"));
+
+        } finally {
+            app.stop();
+        }
+    }
+
+
     @Test
     void createsPaymentAndReturnsCreated() throws Exception {
         PaymentRepository repository = new InMemoryPaymentRepository();
@@ -1245,6 +1281,11 @@ public class PaymentApiTest {
             app.stop();
         }
     }
+
+
+
+
+
 
 
 }

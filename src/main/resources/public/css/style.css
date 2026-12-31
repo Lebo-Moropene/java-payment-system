@@ -1,0 +1,134 @@
+
+/**
+ * Defines the modern fintech visual theme for the PayFlow homepage.
+ */
+
+:root {
+    --navy: #111b35;
+    --teal: #16d6b0;
+    --violet: #7956d8;
+    --coral: #ff796c;
+    --background: #f1f5fc;
+    --surface: #ffffff;
+    --text: #26344d;
+    --muted: #718096;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+header {
+    background: linear-gradient(125deg, #111b35, #263d70);
+    color: white;
+    padding: 65px 20px;
+    text-align: center;
+    border-bottom: 5px solid var(--teal);
+}
+
+header h1 {
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    margin: 0 0 12px;
+}
+
+header p {
+    color: #c3d0e8;
+    margin: 8px 0;
+}
+
+main {
+    max-width: 950px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+section {
+    background: var(--surface);
+    padding: 28px;
+    margin-bottom: 24px;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 8px 24px rgba(17, 27, 53, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+section:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(17, 27, 53, 0.10);
+}
+
+h2 {
+    color: var(--navy);
+    margin-top: 0;
+}
+
+li {
+    background: #f5f7fc;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+    border-left: 4px solid var(--teal);
+}
+
+#health-status {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-weight: bold;
+}
+
+#health-status.online {
+    background: #e0faf3;
+    color: #087f67;
+}
+
+#health-status.offline {
+    background: #fff0ee;
+    color: #c24136;
+}
+
+a {
+    display: inline-block;
+    color: #ffffff;
+    background: var(--violet);
+    padding: 11px 20px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+a:hover {
+    background: #6240bd;
+    transform: translateY(-2px);
+}
+
+footer {
+    background: var(--navy);
+    color: #c3d0e8;
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 50px;
+}
+
+@media (max-width: 600px) {
+    header {
+        padding: 45px 18px;
+    }
+
+    main {
+        margin: 25px auto;
+    }
+
+    section {
+        padding: 20px;
+    }
+}

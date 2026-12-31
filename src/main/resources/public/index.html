@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="PayFlow is a Java-powered payment management platform demonstrating REST API payment processing.">
+
+    <title>PayFlow | Java Payment System</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+<body>
+<header>
+    <h1>PayFlow</h1>
+    <p>Payments, made simple.</p>
+    <p>Your Java-powered payment management backend.</p>
+</header>
+
+<main>
+    <section>
+        <h2>Welcome to PayFlow </h2>
+        <p>
+            Explore a payment system built with Java 21.
+            Create payments, retrieve payment details, update records,
+            and explore payment operations through a REST API.
+        </p>
+    </section>
+
+    <section>
+        <h2>System Status</h2>
+        <p id="health-status">Checking API connection...</p>
+    </section>
+
+
+    <section id="payments-explorer">
+        <h2>Payments Explorer</h2>
+
+        <p>
+            View payment records currently stored in the system.
+        </p>
+
+        <button id="load-payments" type="button">
+            View Payments
+        </button>
+
+        <p id="payments-message">
+            Click the button to load your payments.
+        </p>
+
+        <div id="payments-list"></div>
+    </section>
+
+    <section>
+        <h2>Explore what you can do</h2>
+
+        <ul>
+            <li>GET /health - Check whether the API is online</li>
+            <li>GET /payments - Explore payment records</li>
+            <li>POST /payments - Create and process a payment</li>
+            <li>GET /payments/{paymentId} - View payment details</li>
+            <li>PUT /payments/{paymentId} - Update payment details</li>
+            <li>POST /payments/{paymentId}/refund - Refund a payment</li>
+            <li>POST /payments/{paymentId}/cancel - Cancel a pending payment</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Built with modern backend technologies</h2>
+        <p>
+            Java 21 · Javalin · Maven · SQLite · Docker · GitHub Actions
+        </p>
+    </section>
+
+    <section>
+        <h2>Explore the source code</h2>
+        <p>
+            Interested in how PayFlow works?
+            Explore the source code and follow the development.
+        </p>
+
+        <a href="https://github.com/Lebo-Moropene/java-payment-system"
+           target="_blank"
+           rel="noopener noreferrer">
+            Explore GitHub
+        </a>
+    </section>
+</main>
+
+<footer>
+    <p>PayFlow | Built with Java 21 and Javalin</p>
+    <p>A software engineering portfolio project.</p>
+</footer>
+</body>
+</html>

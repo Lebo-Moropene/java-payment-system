@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import io.javalin.http.staticfiles.Location;
 
 public class PaymentApi {
 
@@ -28,13 +29,20 @@ public class PaymentApi {
                 paymentRepository,
                 "Payment repository cannot be null"
         );
-
-        app = Javalin.create();
+/**
+ * Configures Javalin to serve frontend resources from the classpath.
+ */
+        app = Javalin.create(config -> {
+            config.staticFiles.add("/public", Location.CLASSPATH);
+        });
 
         // Check whether the API is running.
         app.get("/health", ctx ->
                 ctx.status(200).json(Map.of("status", "UP"))
         );
+
+
+
 
         // Retrieve all payments, optionally filtered by status.
         app.get("/payments", ctx -> {
