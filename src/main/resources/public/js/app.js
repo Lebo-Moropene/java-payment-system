@@ -75,6 +75,53 @@ async function loadPayments() {
 
 
 /**
+ * Submits a new payment to the backend
+ * and refreshes the Payments Explorer after success.
+ */
+async function createPayment(event) {
+    event.preventDefault();
+
+    const paymentForm = document.getElementById("create-payment-form");
+    const paymentMessage = document.getElementById("create-payment-message");
+
+    const payment = {
+        paymentId: paymentForm.elements.paymentId.value.trim(),
+        amount: paymentForm.elements.amount.value,
+        paymentMethod: paymentForm.elements.paymentMethod.value
+    };
+
+    paymentMessage.textContent = "Processing payment...";
+
+    try {
+        const response = await fetch("/payments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payment)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Payment could not be processed.");
+        }
+
+        paymentMessage.textContent =
+            `Payment ${result.paymentId} processed successfully. Status: ${result.status}.`;
+
+        paymentForm.reset();
+
+        await loadPayments();
+
+    } catch (error) {
+        paymentMessage.textContent =
+            error.message || "Unable to process payment. Please try again.";
+    }
+}
+
+
+/**
  * Registers homepage actions when the page has loaded.
  */
 document.addEventListener("DOMContentLoaded", () => {
@@ -82,4 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("load-payments")
         .addEventListener("click", loadPayments);
+
+    document.getElementById("create-payment-form")
+        .addEventListener("submit", createPayment);
 });

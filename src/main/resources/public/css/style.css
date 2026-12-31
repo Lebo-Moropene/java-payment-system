@@ -77,6 +77,54 @@ li {
     border-radius: 9px;
     border-left: 4px solid var(--teal);
 }
+/**
+ * Styles the payment creation form and its input fields.
+ */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+    color: var(--navy);
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    color: var(--text);
+    background: white;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: 2px solid var(--teal);
+    border-color: var(--teal);
+}
+
+button {
+    background: var(--violet);
+    color: white;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 9px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+button:hover {
+    background: #6240bd;
+    transform: translateY(-2px);
+}
 
 #health-status {
     display: inline-block;
