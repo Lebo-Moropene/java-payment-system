@@ -3,9 +3,11 @@ package za.co.clemzito;
 
 import io.javalin.Javalin;
 import za.co.clemzito.api.PaymentApi;
+import za.co.clemzito.database.DatabaseConnection;
+import za.co.clemzito.payments.JdbcPaymentRepository;
+import za.co.clemzito.payments.PaymentRepository;
 import za.co.clemzito.payments.PaymentService;
 import za.co.clemzito.payments.PaymentStatus;
-import za.co.clemzito.payments.SqlitePaymentRepository;
 
 /**
  * Starts the payment application.
@@ -23,8 +25,18 @@ public class Main {
                 "jdbc:sqlite:payments.db"
         );
 
-        SqlitePaymentRepository repository =
-                new SqlitePaymentRepository(databaseUrl);
+        String databaseUser = System.getenv("PAYMENT_DATABASE_USER");
+        String databasePassword = System.getenv("PAYMENT_DATABASE_PASSWORD");
+
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(
+                        databaseUrl,
+                        databaseUser,
+                        databasePassword
+                );
+
+        PaymentRepository repository =
+                new JdbcPaymentRepository(databaseConnection);
 
         PaymentService paymentService =
                 new PaymentService(
