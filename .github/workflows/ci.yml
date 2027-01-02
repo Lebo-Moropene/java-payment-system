@@ -10,6 +10,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: payflow_test
+          POSTGRES_USER: payflow_user
+          POSTGRES_PASSWORD: payflow_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U payflow_user -d payflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PAYFLOW_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/payflow_test
+      PAYFLOW_TEST_DATABASE_USER: payflow_user
+      PAYFLOW_TEST_DATABASE_PASSWORD: payflow_test_password
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
